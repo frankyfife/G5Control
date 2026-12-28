@@ -14,6 +14,7 @@ Nach jedem Preset liest die App Bildmodus, Helligkeit und Energiesparen zurück 
 ## Bedienung
 
 - Linksklick aufs Tray-Icon öffnet das Fenster, Rechtsklick zeigt die Presets direkt.
+- „Schwarzer Bildschirm“ (Fenster, Tray-Menü oder Strg+Alt+B) schaltet nur das Panel ab. Fernseher und HDMI-Signal laufen weiter, der PC sieht den Monitor also unverändert. Dieselbe Tastenkombination oder die Fernbedienung holt das Bild zurück. Schaltet Windows den Bildschirm laut Energieoptionen selbst ab, endet auch das HDMI-Signal.
 - „Mit Windows starten“ legt eine Verknüpfung im Autostart-Ordner an (startet nur im Tray). Ein- und ausschalten geht auch im Task-Manager unter „Autostart-Apps“.
 - Beim ersten Verbinden fragt der Fernseher einmal nach der Kopplung. Der Schlüssel landet je Fernseher in `%APPDATA%\G5Control\clientkey_<IP>.txt`.
 

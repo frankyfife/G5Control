@@ -15,6 +15,8 @@ public partial class MainWindow : Window
 {
     readonly PresetItem[] _items;
     bool _busy;
+    bool _togglingScreen;
+    string _wakeHint = "";
 
     public event Action<string?>? ActivePresetChanged;
 
@@ -56,6 +58,38 @@ public partial class MainWindow : Window
         finally
         {
             SetBusy(false, null);
+        }
+    }
+
+    /// <summary>Tells how to get the picture back; the hotkey may be taken by another program.</summary>
+    public void SetWakeHint(bool hotkeyWorks)
+    {
+        _wakeHint = hotkeyWorks ? $"{Hotkey.Text} oder Fernbedienung" : "Fernbedienung";
+        BlackScreenHint.Text = $"TV und HDMI-Signal bleiben an. Zurück: {_wakeHint}";
+    }
+
+    async void BlackScreen_Click(object sender, RoutedEventArgs e) => await ToggleBlackScreenAsync();
+
+    // Deliberately not blocked by _busy: with a black screen the hotkey has to work at any time.
+    public async Task ToggleBlackScreenAsync()
+    {
+        if (_togglingScreen)
+        {
+            return;
+        }
+        _togglingScreen = true;
+        try
+        {
+            await using var tv = await LgTv.ConnectAsync();
+            StatusText.Text = await tv.ToggleScreenAsync() ? $"Bildschirm schwarz. Zurück: {_wakeHint}" : "Bildschirm wieder an.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Fehler: {Describe(ex)}";
+        }
+        finally
+        {
+            _togglingScreen = false;
         }
     }
 

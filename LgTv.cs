@@ -245,6 +245,19 @@ public sealed class LgTv : IAsyncDisposable
         return response["settings"]?.AsObject() ?? new JsonObject();
     }
 
+    /// <summary>
+    /// Turns the panel off or back on while the TV and its HDMI link keep running, so the PC notices nothing.
+    /// Returns true when the screen is black now.
+    /// </summary>
+    public async Task<bool> ToggleScreenAsync(CancellationToken ct = default)
+    {
+        const string power = "ssap://com.webos.service.tvpower/power/";
+        var state = await RequestAsync(power + "getPowerState", new JsonObject(), ct);
+        var turnOff = (string?)state["state"] != "Screen Off";
+        await RequestAsync(power + (turnOff ? "turnOffScreen" : "turnOnScreen"), new JsonObject { ["standbyMode"] = "active" }, ct);
+        return turnOff;
+    }
+
     async Task<JsonNode> RequestAsync(string uri, JsonNode payload, CancellationToken ct)
     {
         var id = $"req_{++_nextId}";

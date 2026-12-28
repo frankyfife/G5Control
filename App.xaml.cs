@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
     EventWaitHandle? _showSignal;
     Forms.NotifyIcon? _tray;
     MainWindow? _window;
+    Hotkey? _hotkey;
 
     public static bool IsExiting { get; private set; }
 
@@ -40,6 +41,8 @@ public partial class App : System.Windows.Application
 
         _window = new MainWindow();
         _window.ActivePresetChanged += name => _tray!.Text = name == null ? "LG G5" : $"LG G5 – {name}";
+        _hotkey = new Hotkey(() => _ = _window.ToggleBlackScreenAsync());
+        _window.SetWakeHint(_hotkey.IsRegistered);
         CreateTray();
 
         if (!e.Args.Contains("--tray"))
@@ -64,6 +67,11 @@ public partial class App : System.Windows.Application
         {
             menu.Items.Add(preset.Name, null, async (_, _) => await _window!.ApplyAsync(preset));
         }
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(new Forms.ToolStripMenuItem("Schwarzer Bildschirm", null, async (_, _) => await _window!.ToggleBlackScreenAsync())
+        {
+            ShortcutKeyDisplayString = _hotkey!.IsRegistered ? Hotkey.Text : null,
+        });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Öffnen", null, (_, _) => ShowWindow());
         menu.Items.Add("Beenden", null, (_, _) => Quit());
@@ -109,6 +117,7 @@ public partial class App : System.Windows.Application
     void Quit()
     {
         IsExiting = true;
+        _hotkey?.Dispose();
         _tray!.Visible = false;
         _tray.Dispose();
         _window?.Close();
