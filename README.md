@@ -1,76 +1,115 @@
 # G5Control
 
-Kleine Windows-App, die einen LG G5 OLED (webOS 26) mit vier festen Bild-Presets steuert, direkt aus dem Tray.
+Small Windows tray app that controls an LG G5 OLED TV used as a PC monitor: four one-click picture presets and a black screen mode that keeps the HDMI signal running.
 
-| Preset | Was passiert |
+> The user interface is in German. This README gives the original labels with an English translation.
+
+## Features
+
+- **Four picture presets** from the window or the tray menu
+- **Black screen** that turns off only the panel, while the PC keeps seeing the display
+- **Global hotkey** Ctrl+Alt+B to toggle the black screen from anywhere
+- **SDR and HDR**: presets use the matching picture mode for the current signal
+- **Read-back check**: after each preset the app reads picture mode, brightness and energy saving, and repeats steps the TV dropped during an HDMI resync
+- **Live status** showing the TV's current values, with a notice when they no longer match the last preset, for example after switching between SDR and HDR
+- **Automatic TV discovery** on the local network, with manual IP entry as an alternative
+- **Start with Windows**, minimized to the tray
+- Follows the Windows light or dark theme
+
+## Presets
+
+| Preset | What it sets |
 | --- | --- |
-| **Gaming** | VRR an, Game Optimizer an (HDMI1), Eingangsoptimierung Boost, Helligkeit 100 |
-| **Desktop Tag** | VRR an, Bildmodus Spiel, Helligkeit 90 |
-| **Desktop Nacht** | VRR an, Bildmodus Spiel, Helligkeit 45 |
-| **Minimal** | VRR aus, Spitzenhelligkeit aus, Energiesparen max, Dark Room Stufe 2, Helligkeit 0 |
+| **Gaming** | VRR on, Game Optimizer on (HDMI1), input lag boost, game picture mode, brightness 100 |
+| **Desktop Tag** (day) | VRR on, game picture mode, brightness 90 |
+| **Desktop Nacht** (night) | VRR on, game picture mode, brightness 45 |
+| **Minimal** | VRR off, peak brightness off, maximum energy saving, Dark Room level 2, brightness 0 |
 
-Nach jedem Preset liest die App Bildmodus, Helligkeit und Energiesparen zurück und wiederholt Schritte, die der Fernseher während eines HDMI-Resyncs verschluckt hat.
+Gaming, Desktop Tag and Desktop Nacht also turn energy saving and Dark Room off again.
 
-## Bedienung
+## Requirements
 
-- Linksklick aufs Tray-Icon öffnet das Fenster, Rechtsklick zeigt die Presets direkt.
-- „Schwarzer Bildschirm“ (Fenster, Tray-Menü oder Strg+Alt+B) schaltet nur das Panel ab. Fernseher und HDMI-Signal laufen weiter, der PC sieht den Monitor also unverändert. Dieselbe Tastenkombination oder die Fernbedienung holt das Bild zurück. Schaltet Windows den Bildschirm laut Energieoptionen selbst ab, endet auch das HDMI-Signal.
-- „Mit Windows starten“ legt eine Verknüpfung im Autostart-Ordner an (startet nur im Tray). Ein- und ausschalten geht auch im Task-Manager unter „Autostart-Apps“.
-- Beim ersten Verbinden fragt der Fernseher einmal nach der Kopplung. Der Schlüssel landet je Fernseher in `%APPDATA%\G5Control\clientkey_<IP>.txt`.
+- Windows 10 or 11 with the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0)
+- LG G5 on the same network as the PC. Other LG models are untested.
+- webOS 26 (firmware 43.x). On webOS 25 (firmware 33.x) the TV ignored the VRR command.
+- PC connected to HDMI1 for the Game Optimizer step. See [Customizing presets](#customizing-presets) for other inputs.
 
-## Voraussetzungen
+## Installation
 
-- Windows 10/11 mit [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0)
-- LG-Fernseher mit webOS 26 im selben Netz. Die App sucht ihn selbst (Port 3001 im lokalen Netz) und merkt sich die Adresse in `%APPDATA%\G5Control\tv.txt`. Ändert sich die Adresse oder kommt ein neuer Fernseher, sucht sie neu und fragt einmal nach der Kopplung. Unter „Verbindung“ im Fenster lässt sich die IP auch von Hand eintragen oder die Suche anstoßen. Der Eingang HDMI1 steht fest in `Presets.cs`.
+1. Download the ZIP from the [latest release](https://github.com/frankyfife/G5Control/releases/latest) and extract it.
+2. Start `G5Control.exe`.
+3. Accept the pairing request on the TV. This is needed once per TV.
 
-## Presets anpassen
+## Usage
 
-Die Presets sind fest einprogrammiert, eine Einstellungsdatei gibt es nicht. Sie stehen in `Presets.cs` in der Liste `Presets.All`. Nach einer Änderung neu bauen (siehe unten).
+- **Tray icon:** left-click opens the window, right-click shows the presets and the black screen toggle.
+- **Schwarzer Bildschirm** (black screen): turns the panel off while the TV and the HDMI link stay on. Resolution and refresh rate don't change, so programs on the PC keep running undisturbed. Ctrl+Alt+B brings the picture back. If Windows turns the display off itself (see its power settings), the HDMI signal ends too.
+- **Verbindung** (connection): enter the TV's IP address by hand, or search the network again with **Suchen**.
+- **Mit Windows starten** (start with Windows): creates a shortcut in the Startup folder. It can also be switched on and off in Task Manager under "Startup apps".
 
-Jedes Preset besteht aus Name, Beschreibung, Symbol (Zeichen aus der Schrift *Segoe Fluent Icons*) und einer Folge von Schritten. Ein Schritt schreibt eine TV-Einstellung:
+The app stores its data in `%APPDATA%\G5Control`:
+
+| File | Content |
+| --- | --- |
+| `tv.txt` | Last known IP address of the TV. If it stops answering, the app searches again. |
+| `clientkey_<IP>.txt` | Pairing key for the TV at that address |
+| `active.txt` | Last applied preset |
+
+## Customizing presets
+
+Presets are defined in code, in the list `Presets.All` in `Presets.cs`. There is no settings file, so rebuild the app after a change.
+
+A preset has a name, a description, an icon (a character from the *Segoe Fluent Icons* font) and a list of steps. Each step writes one TV setting:
 
 ```csharp
-new("Desktop Abend", "Helligkeit 70, VRR an", "",
+new("Desktop Evening", "Brightness 70, VRR on", "\uE708",
 [
     Vrr("on"),
-    .. Restore,              // Bildmodus Spiel, Energiesparen und Dark Room aus
-    new("backlight", "70"),  // Helligkeit 0–100
+    .. Restore,              // game picture mode, energy saving and Dark Room off
+    new("backlight", "70"),  // brightness 0-100
 ]),
 ```
 
-Brauchbare Einstellungen:
+Useful settings:
 
-| Schlüssel | Kategorie | Werte |
+| Key | Category | Values |
 | --- | --- | --- |
-| `backlight` | picture | `0`–`100` |
+| `backlight` | picture | `0` to `100` |
 | `pictureMode` | picture | `game`, `eco`, … |
 | `energySaving` | picture | `off`, `auto`, `min`, `med`, `max` |
-| `peakBrightness` | picture | `off` (genutzt in „Minimal“) |
+| `peakBrightness` | picture | `off` (used by Minimal) |
 | `darkMode` (Dark Room) | other | `off`, `level1`, `level2` |
-| `gameOptimization` (VRR) | other | `on`, `off`, besser über `Vrr(...)` |
+| `gameOptimization` (VRR) | other | `on`, `off`; use the `Vrr(...)` helper |
 | `gameMode_hdmi1` (Game Optimizer) | other | `on`, `off` |
 | `inputOptimization` | other | `auto`, `on`, `standard`, `boost` |
 
-Hinweise:
+Things to know:
 
-- Schritte, die ein HDMI-Resync auslösen (VRR, Game Optimizer, Eingangsoptimierung), gehören an den Anfang und bekommen `Resyncs: true` sowie eine Pause (`DelayMs`). Sonst landen die folgenden Werte im falschen Bildmodus.
-- Für einen anderen HDMI-Eingang `gameMode_hdmi1` entsprechend ändern (z. B. `gameMode_hdmi2`).
-- Den Bildmodus `eco` besser nicht setzen: Der Eingang merkt ihn sich dauerhaft.
+- Put steps that trigger an HDMI resync (VRR, Game Optimizer, input optimization) first, and give them `Resyncs: true` and a pause (`DelayMs`). Otherwise the following values end up in the wrong picture mode.
+- For another HDMI input, change `gameMode_hdmi1` accordingly, for example to `gameMode_hdmi2`.
+- Write `game` even for HDR. The app switches to `hdrGame` when the PC sends an HDR signal.
+- Avoid setting the `eco` picture mode, because the input remembers it.
 
-## Bauen
+## Building
+
+Requires the .NET 9 SDK.
 
 ```bash
 dotnet publish -c Release -o publish
 ```
 
-Das Icon wird mit `make-icon.ps1` erzeugt (`-Preview pfad.png` rendert eine Vorschau).
+`make-icon.ps1` generates the app icon. Add `-Preview path.png` to render a preview.
 
-## Technik
+## How it works
 
-Die App spricht das SSAP-Protokoll über `wss://<tv>:3001`. Einstellungen werden über `luna://com.webos.settingsservice/setSystemSettings` geschrieben, verpackt in eine kurz geöffnete Systemmeldung. Das Registrierungs-Manifest in `register.json` stammt aus [ColorControl](https://github.com/Maassoft/ColorControl), weil webOS 26 ältere Manifeste ablehnt.
+The app talks to the TV over LG's SSAP protocol at `wss://<tv>:3001`. It finds the TV by probing the local network for that port. Settings are written through `luna://com.webos.settingsservice/setSystemSettings`, wrapped in a system alert that is opened and closed right away. The black screen uses `com.webos.service.tvpower`.
 
-## Lizenz
+The TV doesn't report VRR or Dark Room, so the app can set them but can't verify them.
+
+The registration manifest in `register.json` comes from [ColorControl](https://github.com/Maassoft/ColorControl), because webOS 26 rejects older manifests.
+
+## License
 
 Copyright (C) 2026 frankyfife
 
-G5Control steht unter der [GNU General Public License v3.0](LICENSE), wie ColorControl, aus dem `register.json` übernommen ist.
+G5Control is licensed under the [GNU General Public License v3.0](LICENSE), like ColorControl, the source of `register.json`.
